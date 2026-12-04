@@ -95,10 +95,26 @@ jobs:
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
 
     steps:
+      - name: Check EC2 Secrets Configuration
+        id: ec2_check
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USERNAME: ${{ secrets.EC2_USERNAME }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          if [ -n "$EC2_HOST" ] && [ -n "$EC2_USERNAME" ] && [ -n "$EC2_SSH_KEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::EC2_HOST / EC2_USERNAME / EC2_SSH_KEY secrets are not set yet; skipping remote EC2 rollout."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout Code
+        if: steps.ec2_check.outputs.configured == 'true'
         uses: actions/checkout@v4
 
       - name: Package Deployment Bundle
+        if: steps.ec2_check.outputs.configured == 'true'
         run: |
           tar --exclude='*/target' \
               --exclude='*/__pycache__' \
@@ -107,6 +123,7 @@ jobs:
               docker-compose.yml payment-service python-gui
 
       - name: Copy Bundle to EC2 via SCP
+        if: steps.ec2_check.outputs.configured == 'true'
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.EC2_HOST }}
@@ -116,6 +133,7 @@ jobs:
           target: "/home/${{ secrets.EC2_USERNAME }}/"
 
       - name: Extract & Launch 3-Container Stack on EC2
+        if: steps.ec2_check.outputs.configured == 'true'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.EC2_HOST }}
