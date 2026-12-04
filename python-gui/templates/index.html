@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlowPay — Containerized Payment Gateway (Python GUI)</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    <header class="topbar">
+        <div>
+            <span class="pill">FLOWPAY  •  3-CONTAINER DOCKER ARCHITECTURE</span>
+            <h1>FlowPay Payment Gateway</h1>
+            <p class="subtitle">Python Flask GUI consuming Spring Boot Payment REST APIs at <code>{{ api_base_url }}</code></p>
+        </div>
+        <div class="status-box {{ 'online' if service_online else 'offline' }}">
+            <span class="dot"></span>
+            <div>
+                <strong>{{ 'Payment API Online' if service_online else 'Payment API Unreachable' }}</strong>
+                <small>{{ health.get('database', 'MongoDB') if service_online else 'Graceful Error Mode Active' }}</small>
+            </div>
+        </div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="alerts">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    {% if backend_error %}
+        <div class="alert alert-danger">
+            <strong>Backend Connection Notice:</strong> {{ backend_error }}
+        </div>
+    {% endif %}
+
+    <!-- Analytics KPI Row -->
+    <section class="kpi-grid">
+        <div class="kpi-card">
+            <span>Total Volume</span>
+            <strong>${{ "%.2f"|format(analytics.get('totalVolume', 0)|float) }}</strong>
+        </div>
+        <div class="kpi-card">
+            <span>Total Transactions</span>
+            <strong>{{ analytics.get('totalTransactions', 0) }}</strong>
+        </div>
+        <div class="kpi-card">
+            <span>Success Rate</span>
+            <strong>{{ analytics.get('successRatePercentage', 0) }}%</strong>
+        </div>
+        <div class="kpi-card">
+            <span>Avg Ticket</span>
+            <strong>${{ "%.2f"|format(analytics.get('averageTransactionAmount', 0)|float) }}</strong>
+        </div>
+        <div class="kpi-card">
+            <span>Success / Failed / Refunded</span>
+            <strong>{{ analytics.get('successCount', 0) }} / {{ analytics.get('failedCount', 0) }} / {{ analytics.get('refundedCount', 0) }}</strong>
+        </div>
+    </section>
+
+    <div class="main-grid">
+        <!-- Left: Payment Submission Form -->
+        <section class="card">
+            <h2>New Payment Operation</h2>
+            <p class="hint">Tip: Card ending in <code>0000</code>, UPI containing <code>invalid</code>, or amount &gt; <code>$50,000</code> triggers simulated decline rules.</p>
+            <form action="{{ url_for('process_payment') }}" method="POST" class="form-grid">
+                <div class="field">
+                    <label>Amount *</label>
+                    <input type="number" step="0.01" name="amount" value="199.99" required>
+                </div>
+                <div class="field">
+                    <label>Currency *</label>
+                    <select name="currency">
+                        <option value="USD">USD</option>
+                        <option value="INR">INR</option>
+                        <option value="EUR">EUR</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Payment Method *</label>
+                    <select name="paymentMethod" id="paymentMethod" onchange="toggleMethodFields()">
+                        <option value="CREDIT_CARD">CREDIT_CARD</option>
+                        <option value="DEBIT_CARD">DEBIT_CARD</option>
+                        <option value="UPI">UPI</option>
+                        <option value="NET_BANKING">NET_BANKING</option>
+                        <option value="WALLET">WALLET</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Customer Email *</label>
+                    <input type="email" name="customerEmail" placeholder="customer@example.com" required>
+                </div>
+                <div class="field">
+                    <label>Recipient / Merchant *</label>
+                    <input type="text" name="recipientName" placeholder="AWS Cloud Services" required>
+                </div>
+                <div class="field">
+                    <label>Description</label>
+                    <input type="text" name="description" placeholder="Order / Subscription">
+                </div>
+
+                <div class="field method-card">
+                    <label>Card Number</label>
+                    <input type="text" name="cardNumber" placeholder="4111111111111111">
+                </div>
+                <div class="field method-card">
+                    <label>Cardholder Name</label>
+                    <input type="text" name="cardHolder" placeholder="Jane Doe">
+                </div>
+                <div class="field method-upi" style="display:none;">
+                    <label>UPI VPA Handle</label>
+                    <input type="text" name="upiId" placeholder="user@okaxis">
+                </div>
+                <div class="field method-bank" style="display:none;">
+                    <label>Bank Name</label>
+                    <input type="text" name="bankName" placeholder="HDFC / Chase">
+                </div>
+
+                <div class="full">
+                    <button type="submit" class="btn btn-primary">Submit Payment via REST API</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Right: Lookup & API Response Inspector -->
+        <section class="card">
+            <h2>Transaction Lookup & API Response Inspector</h2>
+            <form action="{{ url_for('dashboard') }}" method="GET" class="inline-form">
+                <input type="text" name="lookup_id" value="{{ lookup_id }}" placeholder="Enter TXN ID (e.g. TXN-20260723-9081)">
+                <button type="submit" class="btn btn-secondary">Lookup</button>
+            </form>
+
+            {% if lookup_error %}
+                <div class="alert alert-warning" style="margin-top: 12px;">{{ lookup_error }}</div>
+            {% endif %}
+
+            {% if looked_up_txn %}
+                <div class="lookup-result">
+                    <div><strong>ID:</strong> {{ looked_up_txn.transactionId }}</div>
+                    <div><strong>Status:</strong> <span class="badge badge-{{ looked_up_txn.status|lower }}">{{ looked_up_txn.status }}</span></div>
+                    <div><strong>Amount:</strong> ${{ looked_up_txn.amount }} {{ looked_up_txn.currency }}</div>
+                    <div><strong>Method:</strong> {{ looked_up_txn.paymentMethod }}</div>
+                    <div><strong>Recipient:</strong> {{ looked_up_txn.recipientName }}</div>
+                    <div><strong>Email:</strong> {{ looked_up_txn.customerEmail }}</div>
+                </div>
+            {% endif %}
+
+            <div class="trace-box">
+                <div class="trace-header">
+                    <strong>Last API Response</strong>
+                    {% if last_api_trace %}
+                        <span class="badge {{ 'badge-success' if last_api_trace.status_code < 400 else 'badge-failed' }}">
+                            {{ last_api_trace.method }} • HTTP {{ last_api_trace.status_code }}
+                        </span>
+                    {% endif %}
+                </div>
+                {% if last_api_trace %}
+                    <div class="trace-url">{{ last_api_trace.endpoint }}</div>
+                    <pre>{{ last_api_trace.body }}</pre>
+                {% else %}
+                    <p class="hint">Submit a payment, lookup a transaction, or trigger a refund to inspect the live JSON API response.</p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+
+    <!-- Transactions Table + Filter + Refund Actions -->
+    <section class="card" style="margin-top: 20px;">
+        <div class="table-header">
+            <h2>Transaction History (MongoDB Persisted)</h2>
+            <form action="{{ url_for('dashboard') }}" method="GET" class="inline-form">
+                <select name="status">
+                    <option value="">All Statuses</option>
+                    {% for st in ['SUCCESS', 'FAILED', 'REFUNDED', 'PENDING'] %}
+                        <option value="{{ st }}" {{ 'selected' if status_filter == st else '' }}>{{ st }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" name="query" value="{{ search_query }}" placeholder="Search ID, email, recipient...">
+                <button type="submit" class="btn btn-secondary">Filter</button>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-ghost">Reset</a>
+            </form>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Transaction ID</th>
+                        <th>Recipient</th>
+                        <th>Customer</th>
+                        <th>Method</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Action / Refund</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for txn in transactions %}
+                    <tr>
+                        <td><code>{{ txn.transactionId }}</code></td>
+                        <td>
+                            <strong>{{ txn.recipientName }}</strong>
+                            <div class="small-muted">{{ txn.description }}</div>
+                        </td>
+                        <td>{{ txn.customerEmail }}</td>
+                        <td>{{ txn.paymentMethod }}</td>
+                        <td>${{ "%.2f"|format(txn.amount|float) }} {{ txn.currency }}</td>
+                        <td>
+                            <span class="badge badge-{{ txn.status|lower }}">{{ txn.status }}</span>
+                            {% if txn.failureReason %}
+                                <div class="small-err">{{ txn.failureReason }}</div>
+                            {% endif %}
+                            {% if txn.refundedAmount %}
+                                <div class="small-muted">Refunded: ${{ txn.refundedAmount }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if txn.status == 'SUCCESS' %}
+                                <form action="{{ url_for('refund_payment', transaction_id=txn.transactionId) }}" method="POST" class="refund-form">
+                                    <input type="number" step="0.01" name="refundAmount" placeholder="Full ({{ txn.amount }})">
+                                    <button type="submit" class="btn btn-danger-sm">Refund</button>
+                                </form>
+                            {% else %}
+                                <span class="small-muted">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7" style="text-align:center; padding: 24px; color: #94a3b8;">
+                            No transactions available.
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<script>
+function toggleMethodFields() {
+    const method = document.getElementById("paymentMethod").value;
+    document.querySelectorAll(".method-card").forEach(el => {
+        el.style.display = (method === "CREDIT_CARD" || method === "DEBIT_CARD") ? "flex" : "none";
+    });
+    document.querySelectorAll(".method-upi").forEach(el => {
+        el.style.display = (method === "UPI") ? "flex" : "none";
+    });
+    document.querySelectorAll(".method-bank").forEach(el => {
+        el.style.display = (method === "NET_BANKING") ? "flex" : "none";
+    });
+}
+toggleMethodFields();
+</script>
+</body>
+</html>

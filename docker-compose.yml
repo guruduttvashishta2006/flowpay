@@ -1,0 +1,76 @@
+services:
+  # Container 1: MongoDB Database
+  mongodb:
+    image: mongo:7
+    container_name: payment-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - payment-net
+
+  # Container 2: Spring Boot Payment REST API Service
+  payment-service:
+    build:
+      context: ./payment-service
+      dockerfile: Dockerfile
+    image: payment-service:1.0.0
+    container_name: payment-service-api
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATA_MONGODB_URI=mongodb://mongodb:27017/paymentdb
+      - JAVA_OPTS=-Xms256m -Xmx512m
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/api/payments/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+    networks:
+      - payment-net
+
+  # Container 3: Python Flask GUI Client
+  python-gui:
+    build:
+      context: ./python-gui
+      dockerfile: Dockerfile
+    image: payment-python-gui:1.0.0
+    container_name: payment-python-gui
+    ports:
+      - "5000:5000"
+    environment:
+      - PAYMENT_API_BASE_URL=http://payment-service:8080
+      - FLASK_SECRET_KEY=containerized-payment-gui-secret
+      - API_TIMEOUT_SECONDS=6
+    depends_on:
+      payment-service:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:5000/gui-health')\""]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - payment-net
+
+volumes:
+  mongo_data:
+
+networks:
+  payment-net:
+    driver: bridge

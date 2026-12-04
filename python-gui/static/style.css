@@ -1,0 +1,305 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    line-height: 1.5;
+    padding: 24px 16px 48px;
+}
+
+.container {
+    max-width: 1260px;
+    margin: 0 auto;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+}
+
+h1 {
+    font-size: 26px;
+    color: #f8fafc;
+}
+
+h2 {
+    font-size: 17px;
+    color: #f8fafc;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+code {
+    background: rgba(148, 163, 184, 0.14);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #93c5fd;
+    font-size: 12px;
+}
+
+.status-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    background: #1e293b;
+}
+
+.status-box .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.status-box.online .dot { background: #10b981; box-shadow: 0 0 8px #10b981; }
+.status-box.offline .dot { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+.status-box small { display: block; color: #94a3b8; font-size: 12px; }
+
+.alerts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.alert {
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    border: 1px solid transparent;
+}
+.alert-success { background: rgba(16, 185, 129, 0.14); border-color: #10b981; color: #a7f3d0; }
+.alert-warning { background: rgba(245, 158, 11, 0.14); border-color: #f59e0b; color: #fde68a; }
+.alert-danger  { background: rgba(239, 68, 68, 0.14); border-color: #ef4444; color: #fecaca; margin-bottom: 16px; }
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.kpi-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 14px 16px;
+}
+
+.kpi-card span {
+    display: block;
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 4px;
+}
+
+.kpi-card strong {
+    font-size: 20px;
+    color: #f8fafc;
+}
+
+.main-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 20px;
+}
+
+@media (max-width: 920px) {
+    .main-grid { grid-template-columns: 1fr; }
+}
+
+.card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 18px 20px;
+}
+
+.hint {
+    font-size: 12.5px;
+    color: #94a3b8;
+    margin-bottom: 14px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.form-grid .full {
+    grid-column: 1 / -1;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #cbd5e1;
+}
+
+input, select {
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: #f8fafc;
+    border-radius: 7px;
+    padding: 9px 10px;
+    font-size: 13.5px;
+}
+
+input:focus, select:focus {
+    outline: none;
+    border-color: #6366f1;
+}
+
+.btn {
+    border: none;
+    border-radius: 7px;
+    padding: 9px 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn-primary { width: 100%; background: #4f46e5; color: #fff; margin-top: 4px; }
+.btn-primary:hover { background: #4338ca; }
+.btn-secondary { background: #0284c7; color: #fff; }
+.btn-ghost { background: #334155; color: #e2e8f0; }
+.btn-danger-sm { background: #dc2626; color: #fff; padding: 6px 10px; font-size: 12px; }
+
+.inline-form {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.inline-form input { flex: 1; min-width: 170px; }
+
+.lookup-result {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+    font-size: 13px;
+}
+
+.trace-box {
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 8px;
+    background: #0b1120;
+    border: 1px solid #334155;
+}
+
+.trace-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.trace-url {
+    font-size: 11.5px;
+    color: #38bdf8;
+    margin-bottom: 6px;
+    word-break: break-all;
+}
+
+pre {
+    font-size: 11.5px;
+    color: #cbd5e1;
+    overflow-x: auto;
+    max-height: 220px;
+}
+
+.table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.table-wrap { overflow-x: auto; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+th, td {
+    text-align: left;
+    padding: 10px 10px;
+    border-bottom: 1px solid #334155;
+    vertical-align: top;
+}
+
+th {
+    color: #94a3b8;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.badge-success  { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+.badge-failed   { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+.badge-refunded { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+.badge-pending  { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+
+.small-muted { font-size: 11.5px; color: #94a3b8; margin-top: 2px; }
+.small-err { font-size: 11.5px; color: #fca5a5; margin-top: 3px; }
+
+.refund-form {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.refund-form input {
+    width: 95px;
+    padding: 5px 7px;
+    font-size: 12px;
+}

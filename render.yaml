@@ -1,0 +1,31 @@
+services:
+  # FlowPay Payment REST API (Spring Boot + MongoDB)
+  - type: web
+    name: flowpay-payment-service
+    runtime: docker
+    dockerfilePath: ./payment-service/Dockerfile
+    dockerContext: ./payment-service
+    plan: free
+    healthCheckPath: /api/payments/health
+    envVars:
+      - key: SPRING_DATA_MONGODB_URI
+        sync: false  # Set to your MongoDB Atlas connection URI in Render dashboard
+
+  # FlowPay Python Flask GUI
+  - type: web
+    name: flowpay-python-gui
+    runtime: docker
+    dockerfilePath: ./python-gui/Dockerfile
+    dockerContext: ./python-gui
+    plan: free
+    healthCheckPath: /gui-health
+    envVars:
+      - key: PAYMENT_API_BASE_URL
+        fromService:
+          type: web
+          name: flowpay-payment-service
+          property: url
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: API_TIMEOUT_SECONDS
+        value: "10"

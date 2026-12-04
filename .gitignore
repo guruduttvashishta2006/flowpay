@@ -1,0 +1,20 @@
+# Maven / Java
+target/
+*.jar.original
+.mvn/
+*.iml
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+
+# OS / IDE / Env
+.DS_Store
+Thumbs.db
+.env
+*.tar.gz
