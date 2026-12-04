@@ -88,3 +88,11 @@ def test_invalid_numeric_amount_handled_without_api_call(client):
         follow_redirects=False,
     )
     assert res.status_code == 302
+
+
+@patch("app.requests.request")
+def test_fraud_risk_proxy_handles_offline_gracefully(mock_req, client):
+    mock_req.side_effect = requests.exceptions.ConnectionError("Connection refused")
+    res = client.get("/fraud-risk/")
+    assert res.status_code == 503
+    assert "MLOps Fraud Scoring service unreachable" in res.get_json()["error"]

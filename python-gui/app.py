@@ -3,12 +3,13 @@ import os
 from typing import Any, Dict, Optional, Tuple
 
 import requests
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import Flask, Response, flash, redirect, render_template, request, session, url_for
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-payment-gui-secret-key")
 
 PAYMENT_API_BASE_URL = os.environ.get("PAYMENT_API_BASE_URL", "http://localhost:8080").strip().rstrip("/")
+MLOPS_API_BASE_URL = os.environ.get("MLOPS_API_BASE_URL", "http://localhost:5001").strip().rstrip("/")
 REQUEST_TIMEOUT_SECONDS = float(os.environ.get("API_TIMEOUT_SECONDS", "6"))
 
 
@@ -193,6 +194,35 @@ def refund_payment(transaction_id: str):
 @app.route("/gui-health", methods=["GET"])
 def gui_health():
     return {"status": "UP", "app": "FlowPay", "service": "python-gui", "paymentApiBaseUrl": PAYMENT_API_BASE_URL}, 200
+
+
+@app.route("/fraud-risk", methods=["GET"])
+def fraud_risk_redirect():
+    return redirect("/fraud-risk/", code=302)
+
+
+@app.route("/fraud-risk/", defaults={"subpath": ""}, methods=["GET", "POST"])
+@app.route("/fraud-risk/<path:subpath>", methods=["GET", "POST"])
+def fraud_risk_proxy(subpath: str):
+    """Proxy FlowPay MLOps Fraud Risk Scoring service under /fraud-risk/ for single-URL hosting."""
+    target_url = f"{MLOPS_API_BASE_URL}/{subpath}" if subpath else f"{MLOPS_API_BASE_URL}/"
+    try:
+        headers = {k: v for k, v in request.headers if k.lower() not in ("host", "content-length")}
+        resp = requests.request(
+            method=request.method,
+            url=target_url,
+            headers=headers,
+            data=request.get_data(),
+            params=request.args,
+            timeout=REQUEST_TIMEOUT_SECONDS,
+        )
+        content_type = resp.headers.get("Content-Type", "text/html; charset=utf-8")
+        return Response(resp.content, status=resp.status_code, content_type=content_type)
+    except requests.exceptions.RequestException:
+        return (
+            {"error": f"MLOps Fraud Scoring service unreachable at {MLOPS_API_BASE_URL}"},
+            503,
+        )
 
 
 if __name__ == "__main__":

@@ -171,7 +171,7 @@ async function scoreTxn(e) {
         is_international: document.getElementById("is_international").value === "1",
         is_new_recipient: document.getElementById("is_new_recipient").value === "1"
     };
-    const res = await fetch("/predict", {
+    const res = await fetch("predict", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify(payload)
@@ -183,7 +183,7 @@ async function scoreTxn(e) {
     banner.textContent = `Risk: ${data.risk_level} (${data.risk_score_pct}%)  |  Action: ${data.recommended_action}  |  Latency: ${data.latency_ms} ms`;
     document.getElementById("jsonOut").textContent = JSON.stringify(data, null, 2);
 
-    const mRes = await fetch("/metrics");
+    const mRes = await fetch("metrics");
     const mData = await mRes.json();
     document.getElementById("predCount").textContent = mData.inference_telemetry.total_predictions;
     document.getElementById("avgLat").textContent = mData.inference_telemetry.avg_latency_ms + " ms";
@@ -191,7 +191,7 @@ async function scoreTxn(e) {
 
 async function triggerRetrain() {
     document.getElementById("jsonOut").textContent = "Running training pipeline & ROC-AUC gate...";
-    const res = await fetch("/retrain", { method: "POST" });
+    const res = await fetch("retrain", { method: "POST" });
     const data = await res.json();
     document.getElementById("jsonOut").textContent = JSON.stringify(data, null, 2);
 }

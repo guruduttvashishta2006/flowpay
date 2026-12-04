@@ -1,6 +1,6 @@
 {
-  "model_version": "fraud-gb-20261204T044334Z",
-  "trained_at_utc": "20261204T044334Z",
+  "model_version": "fraud-gb-20261204T053914Z",
+  "trained_at_utc": "20261204T053914Z",
   "dataset_rows": 2500,
   "train_rows": 2000,
   "test_rows": 500,

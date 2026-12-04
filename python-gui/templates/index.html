@@ -14,11 +14,14 @@
             <h1>FlowPay Payment Gateway</h1>
             <p class="subtitle">Python Flask GUI consuming Spring Boot Payment REST APIs at <code>{{ api_base_url }}</code></p>
         </div>
-        <div class="status-box {{ 'online' if service_online else 'offline' }}">
-            <span class="dot"></span>
-            <div>
-                <strong>{{ 'Payment API Online' if service_online else 'Payment API Unreachable' }}</strong>
-                <small>{{ health.get('database', 'MongoDB') if service_online else 'Graceful Error Mode Active' }}</small>
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <a href="/fraud-risk/" class="btn btn-secondary" style="background:#0d9488;">MLOps Fraud Risk Scorer &rarr;</a>
+            <div class="status-box {{ 'online' if service_online else 'offline' }}">
+                <span class="dot"></span>
+                <div>
+                    <strong>{{ 'Payment API Online' if service_online else 'Payment API Unreachable' }}</strong>
+                    <small>{{ health.get('database', 'MongoDB') if service_online else 'Graceful Error Mode Active' }}</small>
+                </div>
             </div>
         </div>
     </header>
