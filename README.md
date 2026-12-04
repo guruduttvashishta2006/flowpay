@@ -31,13 +31,18 @@ containerized-payment-app/
 │   ├── Dockerfile
 │   ├── pom.xml
 │   └── src/
-└── python-gui/                 # Python Flask GUI consuming REST APIs
+├── python-gui/                 # Python Flask GUI consuming REST APIs
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   ├── app.py
+│   ├── test_app.py
+│   ├── templates/index.html
+│   └── static/style.css
+└── mlops-fraud-scoring/        # MLOps scikit-learn Fraud Scoring pipeline & serving API
     ├── Dockerfile
-    ├── requirements.txt
-    ├── app.py
-    ├── test_app.py
-    ├── templates/index.html
-    └── static/style.css
+    ├── src/train.py            # Training + ROC-AUC >= 0.85 quality gate
+    ├── src/app.py              # Flask /predict, /metrics, /retrain, /health (:5001)
+    └── tests/test_mlops.py
 ```
 
 ---

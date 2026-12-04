@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlowPay MLOps — Fraud Risk Scoring Service</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: "Segoe UI", system-ui, sans-serif;
+            background: #0f172a; color: #e2e8f0;
+            padding: 24px 16px 48px; line-height: 1.5;
+        }
+        .container { max-width: 1180px; margin: 0 auto; }
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 14px; margin-bottom: 20px;
+        }
+        .pill {
+            display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+            color: #2dd4bf; background: rgba(45, 212, 191, 0.12);
+            border: 1px solid rgba(45, 212, 191, 0.35); padding: 4px 10px;
+            border-radius: 999px; margin-bottom: 6px;
+        }
+        h1 { font-size: 25px; color: #f8fafc; }
+        h2 { font-size: 17px; color: #f8fafc; margin-bottom: 10px; }
+        .sub { font-size: 13px; color: #94a3b8; }
+        .status-pill {
+            padding: 9px 14px; border-radius: 10px; background: #1e293b;
+            border: 1px solid #334155; font-size: 13px;
+        }
+        .kpi-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px; margin-bottom: 20px;
+        }
+        .kpi {
+            background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px;
+        }
+        .kpi span { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+        .kpi strong { font-size: 20px; color: #f8fafc; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+        .card {
+            background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 18px 20px;
+        }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+        .field { display: flex; flex-direction: column; gap: 5px; }
+        label { font-size: 12px; color: #cbd5e1; font-weight: 600; }
+        input, select {
+            background: #0f172a; border: 1px solid #334155; color: #f8fafc;
+            border-radius: 7px; padding: 9px 10px; font-size: 13.5px;
+        }
+        .btn {
+            border: none; border-radius: 7px; padding: 10px 14px; font-size: 13.5px;
+            font-weight: 600; cursor: pointer;
+        }
+        .btn-primary { background: #0d9488; color: #fff; width: 100%; }
+        .btn-primary:hover { background: #0f766e; }
+        .btn-secondary { background: #334155; color: #f8fafc; margin-top: 10px; }
+        .full { grid-column: 1 / -1; }
+        pre {
+            background: #0b1120; border: 1px solid #334155; border-radius: 8px;
+            padding: 12px; font-size: 12px; color: #cbd5e1; overflow-x: auto; margin-top: 12px;
+        }
+        .result-banner {
+            padding: 12px 14px; border-radius: 8px; margin-top: 12px; font-weight: 600; display: none;
+        }
+        .risk-LOW { background: rgba(16, 185, 129, 0.16); border: 1px solid #10b981; color: #6ee7b7; }
+        .risk-MEDIUM { background: rgba(245, 158, 11, 0.16); border: 1px solid #f59e0b; color: #fcd34d; }
+        .risk-HIGH { background: rgba(239, 68, 68, 0.16); border: 1px solid #ef4444; color: #fca5a5; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header class="header">
+        <div>
+            <span class="pill">MLOPS PIPELINE  •  MODEL REGISTRY &amp; INFERENCE</span>
+            <h1>FlowPay Fraud Risk Scoring Service</h1>
+            <p class="sub">Scikit-learn GradientBoosting Pipeline • Quality Gate Enforced • Continuous Training</p>
+        </div>
+        <div class="status-pill">
+            <strong>{{ 'Model Ready' if model_loaded else 'Model Missing' }}</strong><br>
+            <span class="sub">{{ metrics.get('model_version', 'N/A') }}</span>
+        </div>
+    </header>
+
+    <section class="kpi-grid">
+        <div class="kpi">
+            <span>Validation ROC-AUC</span>
+            <strong>{{ metrics.get('metrics', {}).get('roc_auc', 0) }}</strong>
+        </div>
+        <div class="kpi">
+            <span>Validation Accuracy</span>
+            <strong>{{ (metrics.get('metrics', {}).get('accuracy', 0) * 100)|round(1) }}%</strong>
+        </div>
+        <div class="kpi">
+            <span>Quality Gate (&ge; 0.85)</span>
+            <strong>{{ 'PASSED' if metrics.get('quality_gate', {}).get('passed') else 'FAILED' }}</strong>
+        </div>
+        <div class="kpi">
+            <span>Total Predictions</span>
+            <strong id="predCount">{{ telemetry.total_predictions }}</strong>
+        </div>
+        <div class="kpi">
+            <span>Avg Inference Latency</span>
+            <strong id="avgLat">{{ telemetry.avg_latency_ms }} ms</strong>
+        </div>
+    </section>
+
+    <div class="grid">
+        <section class="card">
+            <h2>Live Transaction Fraud Scorer (POST /predict)</h2>
+            <form id="predictForm" class="form-grid" onsubmit="scoreTxn(event)">
+                <div class="field">
+                    <label>Amount ($)</label>
+                    <input type="number" step="0.01" id="amount" value="450.00" required>
+                </div>
+                <div class="field">
+                    <label>Payment Method</label>
+                    <select id="payment_method">
+                        {% for m in methods %}
+                            <option value="{{ m }}">{{ m }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Hour of Day (0-23)</label>
+                    <input type="number" id="hour_of_day" min="0" max="23" value="14" required>
+                </div>
+                <div class="field">
+                    <label>24h Velocity (Txn Count)</label>
+                    <input type="number" id="velocity_24h" min="1" value="1" required>
+                </div>
+                <div class="field">
+                    <label>International?</label>
+                    <select id="is_international">
+                        <option value="0">No (Domestic)</option>
+                        <option value="1">Yes (International)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>New Recipient?</label>
+                    <select id="is_new_recipient">
+                        <option value="0">No (Known)</option>
+                        <option value="1">Yes (First Time)</option>
+                    </select>
+                </div>
+                <div class="full">
+                    <button type="submit" class="btn btn-primary">Score Fraud Risk</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Inference Result &amp; Continuous Training</h2>
+            <div id="resultBanner" class="result-banner"></div>
+            <pre id="jsonOut">Submit a transaction on the left to inspect /predict JSON output, or trigger Continuous Training below.</pre>
+            <button type="button" class="btn btn-secondary" onclick="triggerRetrain()">Trigger Continuous Training (POST /retrain)</button>
+        </section>
+    </div>
+</div>
+
+<script>
+async function scoreTxn(e) {
+    e.preventDefault();
+    const payload = {
+        amount: parseFloat(document.getElementById("amount").value),
+        payment_method: document.getElementById("payment_method").value,
+        hour_of_day: parseInt(document.getElementById("hour_of_day").value, 10),
+        velocity_24h: parseInt(document.getElementById("velocity_24h").value, 10),
+        is_international: document.getElementById("is_international").value === "1",
+        is_new_recipient: document.getElementById("is_new_recipient").value === "1"
+    };
+    const res = await fetch("/predict", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    const banner = document.getElementById("resultBanner");
+    banner.style.display = "block";
+    banner.className = "result-banner risk-" + (data.risk_level || "LOW");
+    banner.textContent = `Risk: ${data.risk_level} (${data.risk_score_pct}%)  |  Action: ${data.recommended_action}  |  Latency: ${data.latency_ms} ms`;
+    document.getElementById("jsonOut").textContent = JSON.stringify(data, null, 2);
+
+    const mRes = await fetch("/metrics");
+    const mData = await mRes.json();
+    document.getElementById("predCount").textContent = mData.inference_telemetry.total_predictions;
+    document.getElementById("avgLat").textContent = mData.inference_telemetry.avg_latency_ms + " ms";
+}
+
+async function triggerRetrain() {
+    document.getElementById("jsonOut").textContent = "Running training pipeline & ROC-AUC gate...";
+    const res = await fetch("/retrain", { method: "POST" });
+    const data = await res.json();
+    document.getElementById("jsonOut").textContent = JSON.stringify(data, null, 2);
+}
+</script>
+</body>
+</html>

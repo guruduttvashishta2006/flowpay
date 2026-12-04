@@ -40,9 +40,42 @@ jobs:
           pip install -r requirements.txt
           pytest -v test_app.py
 
+  mlops-train-gate-and-test:
+    name: MLOps Fraud Model Training, Quality Gate & Pytest
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install MLOps Dependencies
+        working-directory: mlops-fraud-scoring
+        run: pip install -r requirements.txt
+
+      - name: Run Training Pipeline & Enforce ROC-AUC Gate (>= 0.85)
+        working-directory: mlops-fraud-scoring
+        run: python src/train.py --min-roc-auc 0.85
+
+      - name: Run MLOps Test Suite
+        working-directory: mlops-fraud-scoring
+        env:
+          PYTHONPATH: .
+        run: pytest -v tests/test_mlops.py
+
+      - name: Upload Fraud Model Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: fraud-model-artifacts
+          path: mlops-fraud-scoring/artifacts/
+
   verify-docker-compose-build:
-    name: Verify 3-Container Docker Compose Build
-    needs: test-backend-and-gui
+    name: Verify 3-Container Docker Compose & MLOps Build
+    needs: [test-backend-and-gui, mlops-train-gate-and-test]
     runs-on: ubuntu-latest
 
     steps:
@@ -51,6 +84,9 @@ jobs:
 
       - name: Build Payment Service & Python GUI Images
         run: docker compose build
+
+      - name: Build MLOps Fraud Scoring Image
+        run: docker build -t mlops-fraud-scoring:latest ./mlops-fraud-scoring
 
   deploy-to-ec2:
     name: Deploy 3 Containers to AWS EC2
